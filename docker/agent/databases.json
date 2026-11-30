@@ -1,6 +1,16 @@
 {
   "databases": [
     {
+      "name": "PostgreSQL 19",
+      "database": "backup_e2e",
+      "type": "postgresql",
+      "username": "backup",
+      "password": "backup",
+      "port": 5432,
+      "host": "postgresql-19",
+      "generated_id": "9f8a5b18-0f45-4b4c-a821-93d7e46ef000"
+    },
+    {
       "name": "PostgreSQL 18",
       "database": "backup_e2e",
       "type": "postgresql",
