@@ -177,6 +177,14 @@ services:
       - web-test-backup-e2e-data:/usr/share/nginx/html
     networks: [portabase]
 
+  postgresql-19:
+    <<: *postgresql-common
+    image: postgres:19-alpine
+    expose:
+      - "5432"
+    volumes:
+      - postgresql-19-backup-e2e-data:/var/lib/postgresql
+
   postgresql-18:
     <<: *postgresql-common
     image: postgres:18-alpine
@@ -431,6 +439,7 @@ services:
 
 volumes:
   web-test-backup-e2e-data:
+  postgresql-19-backup-e2e-data:
   postgresql-18-backup-e2e-data:
   postgresql-17-backup-e2e-data:
   postgresql-16-backup-e2e-data:
