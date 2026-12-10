@@ -92,9 +92,19 @@ export default defineConfig({
         //     dependencies: ["dashboard"],
         // },
         {
+            name: "encryption",
+            testMatch: "/src/encryption.spec.ts",
+            dependencies: ["dashboard"],
+        },
+        {
+            name: "organization",
+            testMatch: "/src/organization.spec.ts",
+            dependencies: ["encryption"],
+        },
+        {
             name: "cleanup",
             testMatch: "/src/cleanup.spec.ts",
-            dependencies: ["dashboard"],
+            dependencies: ["organization"],
         },
     ],
 });
