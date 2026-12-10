@@ -90,9 +90,16 @@ export async function configureBackupPolicies(page: Page, storage?: string) {
         await page.getByRole("option").filter({has: page.getByText(storage, {exact: true})}).click();
         await policy.getByRole("button", {name: "Save Changes", exact: true}).click();
         await expect(policy).toBeHidden();
-        await openOverlay(policyButton, policy);
-        await expect(policy.getByRole("combobox")).toContainText(storage);
-        await policy.getByRole("button", {name: "Cancel", exact: true}).click();
+        // The form keeps the policies it had when it opened: reopen until the saved one shows.
+        await expect(async () => {
+            await openOverlay(policyButton, policy);
+            try {
+                await expect(policy.getByRole("combobox")).toContainText(storage, {timeout: 2000});
+            } finally {
+                await page.keyboard.press("Escape");
+                await expect(policy).toBeHidden();
+            }
+        }).toPass({timeout: 20_000});
     }
     await openOverlay(retentionButton, retention);
     await expect(retention.getByLabel("Number of backups to keep")).toHaveValue("1");
