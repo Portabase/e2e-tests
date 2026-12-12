@@ -89,7 +89,7 @@ export default defineConfig({
         {
             name: "dashboard",
             testMatch: "/src/dashboard.spec.ts",
-            dependencies: ["import", "pitr"],
+            dependencies: ["import"],
         },
         // {
         //     name: "api",

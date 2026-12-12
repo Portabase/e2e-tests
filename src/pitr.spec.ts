@@ -57,13 +57,15 @@ test.describe.serial("Point-in-time recovery", () => {
         await openOverlay(backupButton, confirm);
         await confirm.click();
         await waitForSuccessfulBackup(page, sourceUrl);
+        const backupFinishedAt = Date.now();
 
-        runSql("INSERT INTO pitr_marker (label) VALUES ('first'); SELECT pg_switch_wal();");
         await expect(async () => {
+            runSql("INSERT INTO pitr_marker (label) VALUES ('first'); SELECT pg_switch_wal();");
             await page.reload();
             await expect(pitrCard(page).getByText("Restorable until")).toBeVisible({timeout: 5000});
+            firstRestorableUntil = await restorableUntil(page);
+            expect(firstRestorableUntil).toBeGreaterThan(backupFinishedAt);
         }).toPass({timeout: 3 * 60_000, intervals: [5_000]});
-        firstRestorableUntil = await restorableUntil(page);
     });
 
     test("Restorable until moves forward after more writes", async ({page}) => {
