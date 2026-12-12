@@ -77,6 +77,11 @@ export default defineConfig({
             dependencies: ["notification", "storage", "agent"],
         },
         {
+            name: "pitr",
+            testMatch: "/src/pitr.spec.ts",
+            dependencies: ["project"],
+        },
+        {
             name: "import",
             testMatch: "/src/import.spec.ts",
             dependencies: ["project"],
@@ -84,7 +89,7 @@ export default defineConfig({
         {
             name: "dashboard",
             testMatch: "/src/dashboard.spec.ts",
-            dependencies: ["import"],
+            dependencies: ["import", "pitr"],
         },
         // {
         //     name: "api",
