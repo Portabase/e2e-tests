@@ -1,5 +1,6 @@
 import {expect, Page, test} from "@playwright/test";
 import {execFileSync} from "node:child_process";
+import path from "node:path";
 import {configureBackupPolicies, createBackupProject, waitForSuccessfulBackup, waitForSuccessfulRestore} from "./helpers/project-backups";
 import {openOverlay} from "./helpers/ui";
 import {LOCAL_STORAGE_PATH} from "./helpers/session";
@@ -13,6 +14,8 @@ const pitrGroup = {
     databases: ["PostgreSQL PITR cluster"],
 };
 
+const dataSourcesCompose = path.resolve(__dirname, "../docker/data-sources/docker-compose.yml");
+
 function pitrCard(page: Page) {
     return page.locator('[data-slot="card"]').filter({
         has: page.locator('[data-slot="card-title"]').getByText("Point-in-time recovery", {exact: true}),
@@ -20,15 +23,19 @@ function pitrCard(page: Page) {
 }
 
 function runSql(statement: string) {
-    execFileSync("docker", [
-        "compose", "-f", "docker/data-sources/docker-compose.yml",
+    return execFileSync("docker", [
+        "compose", "-f", dataSourcesCompose,
         "exec", "-T", "postgresql-pitr",
-        "psql", "-U", "backup", "-d", "backup_e2e", "-v", "ON_ERROR_STOP=1", "-c", statement,
-    ], {cwd: process.cwd()});
+        "psql", "-U", "backup", "-d", "backup_e2e", "-v", "ON_ERROR_STOP=1", "-At", "-c", statement,
+    ], {encoding: "utf8"}).trim();
+}
+
+function databaseNow() {
+    return Number(runSql("SELECT (extract(epoch FROM now()) * 1000)::bigint"));
 }
 
 async function restorableUntil(page: Page) {
-    const restorableTime = pitrCard(page).locator("time").first();
+    const restorableTime = pitrCard(page).getByText("Restorable until").first().locator("time");
     await expect(restorableTime).toBeVisible();
     return new Date((await restorableTime.getAttribute("datetime"))!).getTime();
 }
@@ -57,10 +64,10 @@ test.describe.serial("Point-in-time recovery", () => {
         await openOverlay(backupButton, confirm);
         await confirm.click();
         await waitForSuccessfulBackup(page, sourceUrl);
-        const backupFinishedAt = Date.now();
+        const backupFinishedAt = databaseNow();
+        runSql("INSERT INTO pitr_marker (label) VALUES ('first'); SELECT pg_switch_wal();");
 
         await expect(async () => {
-            runSql("INSERT INTO pitr_marker (label) VALUES ('first'); SELECT pg_switch_wal();");
             await page.reload();
             await expect(pitrCard(page).getByText("Restorable until")).toBeVisible({timeout: 5000});
             firstRestorableUntil = await restorableUntil(page);
@@ -91,5 +98,8 @@ test.describe.serial("Point-in-time recovery", () => {
         await dialog.getByRole("button", {name: "Confirm", exact: true}).click();
         await expect(dialog).toBeHidden();
         await waitForSuccessfulRestore(page, sourceUrl);
+        const restoration = page.getByRole("row").filter({has: page.getByRole("cell", {name: "success", exact: true})}).first();
+        await restoration.getByRole("button").filter({has: page.locator("svg.lucide-file-text")}).click();
+        await expect(page.getByRole("dialog").getByText("PostgreSQL replays WAL to").first()).toBeVisible();
     });
 });

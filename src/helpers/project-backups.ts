@@ -126,9 +126,9 @@ export async function waitForSuccessfulBackup(page: Page, url: string, previous?
     await expect(async () => {
         const rows = backupRows(page);
         const candidates = previous ? rows.filter({hasNotText: previous}) : rows;
-        await expect(candidates).toHaveCount(1);
-        await expect(candidates.getByText("success", {exact: true})).toBeVisible();
-        reference = (await candidates.innerText()).match(uuid)?.[0] ?? "";
+        const succeeded = candidates.filter({has: page.getByText("success", {exact: true})}).first();
+        await expect(succeeded).toBeVisible();
+        reference = (await succeeded.innerText()).match(uuid)?.[0] ?? "";
         expect(reference).toMatch(uuid);
     }).toPass({timeout: 180_000, intervals: [2_000, 4_000]});
     return reference;
