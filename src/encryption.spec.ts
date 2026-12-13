@@ -33,17 +33,28 @@ async function references(page: Page) {
     return texts.map(text => text.match(uuid)?.[0]).filter((reference): reference is string => !!reference);
 }
 
+// A tab switch right after a download can be undone: the download's refresh may reload the page,
+// which then opens the tab named in the URL. Click until the tab is really selected.
+async function selectTab(page: Page, name: "Backup" | "Restoration") {
+    const tab = page.getByRole("tab", {name, exact: true});
+    await expect(async () => {
+        if ((await tab.getAttribute("aria-selected")) !== "true") await tab.click({timeout: 2000});
+        await expect(tab).toHaveAttribute("aria-selected", "true", {timeout: 2000});
+    }).toPass({timeout: 15_000});
+}
+
 async function openRowAction(page: Page, row: Locator, action: "Download" | "Restore") {
     const item = page.getByRole("menuitem", {name: action, exact: true});
     const dialog = page.getByRole("dialog", {name: `${action} backup ?`, exact: true});
     // The backups table re-renders after a tab switch or a refresh, which can swallow the menu click.
     await expect(async () => {
         if (!(await dialog.isVisible())) {
-            await openOverlay(row.getByRole("button", {name: "Open menu"}), item);
+            await selectTab(page, "Backup");
+            await openOverlay(row.getByRole("button", {name: "Open menu"}), item, 5000);
             await item.click({timeout: 2000});
         }
         await expect(dialog).toBeVisible({timeout: 2000});
-    }).toPass({timeout: 20_000});
+    }).toPass({timeout: 30_000});
     const storage = dialog.locator("button:not([disabled])").filter({hasText: "SUCCESS"}).first();
     await expect(storage).toBeVisible();
     await storage.click();
@@ -51,20 +62,19 @@ async function openRowAction(page: Page, row: Locator, action: "Download" | "Res
 }
 
 async function restore(page: Page, row: Locator) {
-    await page.getByRole("tab", {name: "Restoration", exact: true}).click();
+    await selectTab(page, "Restoration");
     const panel = page.getByRole("tabpanel", {name: "Restoration"});
     const successes = panel.getByRole("cell", {name: "success", exact: true});
     await expect(panel.getByRole("table")).toHaveAttribute("aria-busy", "false");
     const before = await successes.count();
-    await page.getByRole("tab", {name: "Backup", exact: true}).click();
 
     const dialog = await openRowAction(page, row, "Restore");
     await dialog.getByRole("button", {name: "Confirm", exact: true}).click();
     await expect(dialog).toBeHidden();
 
-    await page.getByRole("tab", {name: "Restoration", exact: true}).click();
+    await selectTab(page, "Restoration");
     await expect(successes).toHaveCount(before + 1, {timeout: 180_000});
-    await page.getByRole("tab", {name: "Backup", exact: true}).click();
+    await selectTab(page, "Backup");
 }
 
 test.describe.serial("Encrypted backups", () => {
