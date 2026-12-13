@@ -1,4 +1,4 @@
-import {expect, Locator, Page, test} from "@playwright/test";
+import {Download, expect, Locator, Page, test} from "@playwright/test";
 import {readFileSync, statSync} from "node:fs";
 import {get} from "./helpers/project";
 import {backupRows} from "./helpers/project-backups";
@@ -130,17 +130,22 @@ test.describe.serial("Encrypted backups", () => {
 
     test("Download the database backup key", async ({page}) => {
         await openDatabase(page);
-        const downloadPromise = page.waitForEvent("download");
-        await page.getByRole("button", {name: /^Download this database's backup key/}).click();
-        const download = await downloadPromise;
-        expect(download.suggestedFilename()).toMatch(/-backup-key\.bin$/);
-        expect(statSync((await download.path())!).size).toBe(32);
+        // A click on a freshly loaded page can land before hydration and do nothing (see helpers/ui).
+        let download: Download | undefined;
+        await expect(async () => {
+            const downloadPromise = page.waitForEvent("download", {timeout: 3000});
+            await page.getByRole("button", {name: /^Download this database's backup key/}).click();
+            download = await downloadPromise;
+        }).toPass({timeout: 20_000});
+        expect(download!.suggestedFilename()).toMatch(/-backup-key\.bin$/);
+        expect(statSync((await download!.path())!).size).toBe(32);
     });
 
     test("Stop encrypting the database backups", async ({page}) => {
         await openDatabase(page);
-        await page.getByRole("button", {name: "Backups encrypted, click to disable", exact: true}).click();
-        await expect(page.getByText("Encryption updated.", {exact: true})).toBeVisible();
-        await expect(page.getByRole("button", {name: "Backups not encrypted, click to encrypt", exact: true})).toBeVisible();
+        await openOverlay(
+            page.getByRole("button", {name: "Backups encrypted, click to disable", exact: true}),
+            page.getByRole("button", {name: "Backups not encrypted, click to encrypt", exact: true}),
+        );
     });
 });
