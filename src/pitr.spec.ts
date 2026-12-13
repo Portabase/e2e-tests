@@ -2,7 +2,8 @@ import {expect, Page, test} from "@playwright/test";
 import {execFileSync} from "node:child_process";
 import path from "node:path";
 import {configureBackupPolicies, createBackupProject, waitForSuccessfulBackup, waitForSuccessfulRestore} from "./helpers/project-backups";
-import {openOverlay} from "./helpers/ui";
+import {get as getAgent} from "./helpers/agent";
+import {navigateVia, openOverlay} from "./helpers/ui";
 import {LOCAL_STORAGE_PATH} from "./helpers/session";
 
 test.use({storageState: LOCAL_STORAGE_PATH});
@@ -12,6 +13,24 @@ const pitrGroup = {
     types: ["postgresql-cluster"],
     storage: "garage",
     databases: ["PostgreSQL PITR cluster"],
+};
+
+const dashboardGroup = {
+    name: "PITR from the dashboard",
+    types: ["postgresql-cluster"],
+    storage: undefined,
+    databases: ["PostgreSQL PITR dashboard cluster"],
+};
+
+const dashboardSource = {
+    name: dashboardGroup.databases[0],
+    type: "postgresql-cluster",
+    host: "postgresql-pitr",
+    port: 5432,
+    username: "portabase_backup",
+    password: "backup",
+    database: "postgres",
+    options: {method: "physical", pitr: false, log_ship_seconds: 10},
 };
 
 const dataSourcesCompose = path.resolve(__dirname, "../docker/data-sources/docker-compose.yml");
@@ -34,6 +53,19 @@ function databaseNow() {
     return Number(runSql("SELECT (extract(epoch FROM now()) * 1000)::bigint"));
 }
 
+async function openAgentA(page: Page) {
+    await page.goto("/dashboard/agents");
+    await navigateVia(page, getAgent(page, "Agent A"), /\/dashboard\/agents\/.+/);
+}
+
+async function waitForStreaming(page: Page, url: string) {
+    await page.goto(url);
+    await expect(async () => {
+        await page.reload();
+        await expect(pitrCard(page).getByText("streaming", {exact: true})).toBeVisible({timeout: 5000});
+    }).toPass({timeout: 3 * 60_000, intervals: [5_000]});
+}
+
 async function restorableUntil(page: Page) {
     const restorableTime = pitrCard(page).getByText("Restorable until").first().locator("time");
     await expect(restorableTime).toBeVisible();
@@ -49,11 +81,7 @@ test.describe.serial("Point-in-time recovery", () => {
         const project = await createBackupProject(page, pitrGroup);
         await configureBackupPolicies(page, pitrGroup.storage);
         sourceUrl = project.databaseUrls[0];
-        await page.goto(sourceUrl);
-        await expect(async () => {
-            await page.reload();
-            await expect(pitrCard(page).getByText("streaming", {exact: true})).toBeVisible({timeout: 5000});
-        }).toPass({timeout: 3 * 60_000, intervals: [5_000]});
+        await waitForStreaming(page, sourceUrl);
     });
 
     test("Take a base backup and see WAL become restorable", async ({page}) => {
@@ -102,4 +130,29 @@ test.describe.serial("Point-in-time recovery", () => {
         await restoration.getByRole("button").filter({has: page.locator("svg.lucide-file-text")}).click();
         await expect(page.getByRole("dialog").getByText("PostgreSQL replays WAL to").first()).toBeVisible();
     });
+});
+
+test("Turn PITR on from the dashboard for a source the agent has no file for", async ({page}) => {
+    test.setTimeout(6 * 60_000);
+    await openAgentA(page);
+    const addDialog = page.getByRole("dialog", {name: "Add database", exact: true});
+    await openOverlay(page.getByRole("button", {name: "Add database", exact: true}), addDialog);
+    await addDialog.getByRole("tab", {name: "JSON", exact: true}).click();
+    await addDialog.getByRole("textbox").fill(JSON.stringify(dashboardSource));
+    await addDialog.getByRole("button", {name: "Create", exact: true}).click();
+    await expect(page.getByText("Database created")).toBeVisible();
+    const project = await createBackupProject(page, dashboardGroup);
+
+    await openAgentA(page);
+    await page.getByPlaceholder("Search by name").fill(dashboardSource.name);
+    const card = page.locator('[data-slot="card"]').filter({hasText: dashboardSource.name});
+    const configDialog = page.getByRole("dialog", {name: "Configure database", exact: true});
+    await openOverlay(card.locator("button:has(svg.lucide-settings)"), configDialog);
+    const pitrSwitch = configDialog.getByRole("switch", {name: "Point-in-time recovery", exact: true});
+    await expect(pitrSwitch).toBeEnabled();
+    await pitrSwitch.check();
+    await configDialog.getByRole("button", {name: "Save", exact: true}).click();
+    await expect(page.getByText("Database updated")).toBeVisible();
+
+    await waitForStreaming(page, project.databaseUrls[0]);
 });
