@@ -58,6 +58,21 @@ async function openAgentA(page: Page) {
     await navigateVia(page, getAgent(page, "Agent A"), /\/dashboard\/agents\/.+/);
 }
 
+// The dashboard only turns PITR on for agents at MIN_LOG_STREAM_AGENT_VERSION or later.
+const MIN_PITR_AGENT_VERSION = "1.30.0";
+let agentVersion = "";
+
+test.beforeEach(async ({page}) => {
+    if (!agentVersion) {
+        await page.goto("/dashboard/agents");
+        agentVersion = (await getAgent(page, "Agent A").getByText(/^v\d+\.\d+\.\d+/).innerText()).slice(1);
+    }
+    test.skip(
+        agentVersion.localeCompare(MIN_PITR_AGENT_VERSION, undefined, {numeric: true}) < 0,
+        `PITR needs agent ${MIN_PITR_AGENT_VERSION} or later, Agent A runs ${agentVersion}`,
+    );
+});
+
 async function waitForStreaming(page: Page, url: string) {
     await page.goto(url);
     await expect(async () => {

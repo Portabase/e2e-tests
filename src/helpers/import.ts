@@ -25,7 +25,6 @@ export async function importLatestBackup(page: Page, source: ImportSource) {
         .filter({hasNot: page.getByText("Imported", {exact: true})})
         .first();
     await expect(backup).toBeVisible();
-    const backupCount = await rows.count();
 
     const downloadItem = page.getByRole("menuitem", {name: "Download", exact: true});
     await openOverlay(backup.getByRole("button", {name: "Open menu"}), downloadItem);
@@ -54,8 +53,9 @@ export async function importLatestBackup(page: Page, source: ImportSource) {
 
     await expect(page.getByText("Backup successfully imported", {exact: true})).toBeVisible();
     await expect(importDialog).toBeHidden();
-    await expect(rows).toHaveCount(backupCount + 1);
 
+    // No total count: the projects keep 1 backup and the e2e server runs retention every minute,
+    // so the original backup can be pruned right after the import.
     const imported = rows.filter({has: page.getByText("Imported", {exact: true})});
     await expect(imported).toHaveCount(1);
     await expect(imported.getByText("success", {exact: true})).toBeVisible();

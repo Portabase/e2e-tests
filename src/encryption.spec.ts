@@ -52,7 +52,9 @@ async function openRowAction(page: Page, row: Locator, action: "Download" | "Res
 
 async function restore(page: Page, row: Locator) {
     await page.getByRole("tab", {name: "Restoration", exact: true}).click();
-    const successes = page.getByRole("tabpanel", {name: "Restoration"}).getByRole("cell", {name: "success", exact: true});
+    const panel = page.getByRole("tabpanel", {name: "Restoration"});
+    const successes = panel.getByRole("cell", {name: "success", exact: true});
+    await expect(panel.getByRole("table")).toHaveAttribute("aria-busy", "false");
     const before = await successes.count();
     await page.getByRole("tab", {name: "Backup", exact: true}).click();
 
