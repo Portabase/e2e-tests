@@ -161,8 +161,24 @@ export async function queueProjectRestore(page: Page, projectUrl: string, count:
     await expect(restore).toBeHidden();
 }
 
+/**
+ * Select a tab of the database page and make sure it stays selected.
+ *
+ * A click right after a page load can land before hydration, and a tab switch right after a
+ * download can be undone by the reload that follows (the page then opens the tab in its URL).
+ */
+export async function selectTab(page: Page, name: "Backup" | "Restoration") {
+    const tab = page.getByRole("tab", {name, exact: true});
+    await expect(async () => {
+        if ((await tab.getAttribute("aria-selected")) !== "true") await tab.click({timeout: 2000});
+        await expect(tab).toHaveAttribute("aria-selected", "true", {timeout: 2000});
+    }).toPass({timeout: 15_000});
+}
+
 export async function waitForSuccessfulRestore(page: Page, url: string) {
     if (page.url() !== url) await page.goto(url);
-    await page.getByRole("tab", {name: "Restoration", exact: true}).click();
-    await expect(page.getByRole("cell", {name: "success", exact: true})).toBeVisible({timeout: 180_000});
+    await selectTab(page, "Restoration");
+    // Only the Restoration panel: the Backup panel has "success" cells too.
+    const restorations = page.getByRole("tabpanel", {name: "Restoration"});
+    await expect(restorations.getByRole("cell", {name: "success", exact: true}).first()).toBeVisible({timeout: 180_000});
 }

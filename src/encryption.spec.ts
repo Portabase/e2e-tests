@@ -1,7 +1,7 @@
 import {Download, expect, Locator, Page, test} from "@playwright/test";
 import {readFileSync, statSync} from "node:fs";
 import {get} from "./helpers/project";
-import {backupRows} from "./helpers/project-backups";
+import {backupRows, selectTab} from "./helpers/project-backups";
 import {LOCAL_STORAGE_PATH} from "./helpers/session";
 import {navigateVia, openOverlay} from "./helpers/ui";
 
@@ -31,16 +31,6 @@ async function references(page: Page) {
     await expect(backupRows(page).filter({hasText: uuid}).first()).toBeVisible();
     const texts = await backupRows(page).allInnerTexts();
     return texts.map(text => text.match(uuid)?.[0]).filter((reference): reference is string => !!reference);
-}
-
-// A tab switch right after a download can be undone: the download's refresh may reload the page,
-// which then opens the tab named in the URL. Click until the tab is really selected.
-async function selectTab(page: Page, name: "Backup" | "Restoration") {
-    const tab = page.getByRole("tab", {name, exact: true});
-    await expect(async () => {
-        if ((await tab.getAttribute("aria-selected")) !== "true") await tab.click({timeout: 2000});
-        await expect(tab).toHaveAttribute("aria-selected", "true", {timeout: 2000});
-    }).toPass({timeout: 15_000});
 }
 
 async function openRowAction(page: Page, row: Locator, action: "Download" | "Restore") {
