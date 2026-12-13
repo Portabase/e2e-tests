@@ -193,6 +193,24 @@ services:
     volumes:
       - postgresql-18-backup-e2e-data:/var/lib/postgresql
 
+  postgresql-pitr:
+    <<: *postgresql-common
+    mem_limit: 384m
+    image: postgres:18-alpine
+    command:
+      - postgres
+      - -c
+      - summarize_wal=on
+      - -c
+      - max_slot_wal_keep_size=1GB
+      - -c
+      - checkpoint_timeout=60s
+    expose:
+      - "5432"
+    volumes:
+      - postgresql-pitr-backup-e2e-data:/var/lib/postgresql
+      - ./seeds/postgresql-pitr/init.sh:/docker-entrypoint-initdb.d/init.sh:ro
+
   postgresql-17:
     <<: *postgresql-common
     image: postgres:17-alpine
@@ -441,6 +459,7 @@ volumes:
   web-test-backup-e2e-data:
   postgresql-19-backup-e2e-data:
   postgresql-18-backup-e2e-data:
+  postgresql-pitr-backup-e2e-data:
   postgresql-17-backup-e2e-data:
   postgresql-16-backup-e2e-data:
   postgresql-15-backup-e2e-data:

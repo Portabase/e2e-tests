@@ -10,15 +10,20 @@ services:
     volumes:
       - ./databases.json:/config/config.json
       - /var/run/docker.sock:/var/run/docker.sock
+      - agent-a-restores:/restores
     environment:
       LOG: info
       TZ: "UTC"
       POLLING: 5
+      RESTORE_PATH: /restores
       EDGE_KEY: "${EDGE_KEY}"
     networks:
       - portabase
     extra_hosts:
       - "localhost:host-gateway"
+
+volumes:
+  agent-a-restores:
 
 networks:
   portabase:
