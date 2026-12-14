@@ -145,6 +145,37 @@ test.describe.serial("Point-in-time recovery", () => {
         await restoration.getByRole("button").filter({has: page.locator("svg.lucide-file-text")}).click();
         await expect(page.getByRole("dialog").getByText("PostgreSQL replays WAL to").first()).toBeVisible();
     });
+
+    test("The card reports archived WAL and a physical restoration explains how to start", async ({page}) => {
+        await page.goto(sourceUrl);
+        await expect(pitrCard(page).getByText("WAL archived", {exact: true})).toBeVisible();
+        await expect(pitrCard(page).getByText(/^\d+(\.\d+)? (Kb|Mb|Gb)$/).first()).toBeVisible();
+        await page.goto(`${sourceUrl}?tab=restore`);
+        const restoration = page.getByRole("row").filter({has: page.getByRole("cell", {name: "success", exact: true})}).first();
+        await expect(restoration.getByText("Data directory ready: Postgres replays the WAL at first start.")).toBeVisible();
+        await restoration.getByRole("button", {name: "How to start", exact: true}).click();
+        await expect(page.getByRole("dialog").getByText("PostgreSQL replays WAL to").first()).toBeVisible();
+    });
+
+    test("A backup's Restore opens the point-in-time form at its base", async ({page}) => {
+        await page.goto(sourceUrl);
+        const backup = page.getByRole("row").filter({has: page.getByRole("cell", {name: "success", exact: true})}).first();
+        const restoreItem = page.getByRole("menuitem", {name: "Restore", exact: true});
+        const dialog = page.getByRole("dialog", {name: "Restore to a point in time", exact: true});
+        await expect(async () => {
+            if (!(await dialog.isVisible())) {
+                await openOverlay(backup.getByRole("button", {name: "Open menu"}), restoreItem, 5000);
+                await restoreItem.click({timeout: 2000});
+            }
+            await expect(dialog).toBeVisible({timeout: 2000});
+        }).toPass({timeout: 30_000});
+        await expect(dialog.getByRole("radio", {name: "Point in time"})).toBeChecked();
+        await expect(dialog.getByLabel("Date and time (your local time)")).not.toHaveValue("");
+        await expect(dialog.getByText(/^Uses the base of .+, replays .+ of WAL$/)).toBeVisible();
+        await expect(dialog.getByRole("radio", {name: "This backup only (no WAL replay)"})).toBeVisible();
+        await page.keyboard.press("Escape");
+        await expect(dialog).toBeHidden();
+    });
 });
 
 test("Turn PITR on from the dashboard for a source the agent has no file for", async ({page}) => {
