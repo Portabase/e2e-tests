@@ -59,7 +59,7 @@ async function openAgentA(page: Page) {
 }
 
 // The dashboard only turns PITR on for agents at MIN_LOG_STREAM_AGENT_VERSION or later.
-const MIN_PITR_AGENT_VERSION = "1.30.0";
+const MIN_PITR_AGENT_VERSION = "1.29.0";
 let agentVersion = "";
 
 test.beforeEach(async ({page}) => {
