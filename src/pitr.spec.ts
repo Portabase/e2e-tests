@@ -149,7 +149,7 @@ test.describe.serial("Point-in-time recovery", () => {
     test("The card reports archived WAL and a physical restoration explains how to start", async ({page}) => {
         await page.goto(sourceUrl);
         await expect(pitrCard(page).getByText("WAL archived", {exact: true})).toBeVisible();
-        await expect(pitrCard(page).getByText(/^\d+(\.\d+)? (Kb|Mb|Gb)$/).first()).toBeVisible();
+        await expect(pitrCard(page).getByText(/^\d+(\.\d+)? (Bytes|KB|MB|GB)$/).first()).toBeVisible();
         await page.goto(`${sourceUrl}?tab=restore`);
         const restoration = page.getByRole("row").filter({has: page.getByRole("cell", {name: "success", exact: true})}).first();
         await expect(restoration.getByText("Data directory ready: Postgres replays the WAL at first start.")).toBeVisible();
