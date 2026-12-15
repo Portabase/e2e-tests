@@ -45,7 +45,6 @@ Write for a reviewer who has not seen the work. Remove the sections that do not 
 
 - [ ] The title follows Conventional Commits and says what changes
 - [ ] The pull request targets `main`
-- [ ] Documentation updated (EN + FR) if user-visible behaviour changed
 - [ ] Specs that need a newer agent skip below its minimum version
 - [ ] After merge: bump the pin in `.github/workflows/e2e.yml` of Portabase/portabase
 - [ ] I reviewed every change, including the parts written by an AI
