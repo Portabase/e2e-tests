@@ -87,9 +87,14 @@ export default defineConfig({
             dependencies: ["project"],
         },
         {
+            name: "readable-paths",
+            testMatch: "/src/readable-paths.spec.ts",
+            dependencies: ["import"],
+        },
+        {
             name: "dashboard",
             testMatch: "/src/dashboard.spec.ts",
-            dependencies: ["import"],
+            dependencies: ["readable-paths"],
         },
         // {
         //     name: "api",

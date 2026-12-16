@@ -2,7 +2,7 @@ import {expect, Page, test} from "@playwright/test";
 import {execFileSync} from "node:child_process";
 import path from "node:path";
 import {configureBackupPolicies, createBackupProject, waitForSuccessfulBackup, waitForSuccessfulRestore} from "./helpers/project-backups";
-import {get as getAgent} from "./helpers/agent";
+import {agentVersion as readAgentVersion, get as getAgent, isOlderThan} from "./helpers/agent";
 import {navigateVia, openOverlay} from "./helpers/ui";
 import {LOCAL_STORAGE_PATH} from "./helpers/session";
 
@@ -63,12 +63,9 @@ const MIN_PITR_AGENT_VERSION = "1.29.0";
 let agentVersion = "";
 
 test.beforeEach(async ({page}) => {
-    if (!agentVersion) {
-        await page.goto("/dashboard/agents");
-        agentVersion = (await getAgent(page, "Agent A").getByText(/^v\d+\.\d+\.\d+/).innerText()).slice(1);
-    }
+    if (!agentVersion) agentVersion = await readAgentVersion(page, "Agent A");
     test.skip(
-        agentVersion.localeCompare(MIN_PITR_AGENT_VERSION, undefined, {numeric: true}) < 0,
+        isOlderThan(agentVersion, MIN_PITR_AGENT_VERSION),
         `PITR needs agent ${MIN_PITR_AGENT_VERSION} or later, Agent A runs ${agentVersion}`,
     );
 });
