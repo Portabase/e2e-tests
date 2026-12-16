@@ -71,6 +71,15 @@ export async function remove(page: Page, name: string) {
 }
 
 
+export async function agentVersion(page: Page, name: string) {
+    await page.goto("/dashboard/agents");
+    return (await get(page, name).getByText(/^v\d+\.\d+\.\d+/).innerText()).slice(1);
+}
+
+export function isOlderThan(version: string, minimum: string) {
+    return version.localeCompare(minimum, undefined, {numeric: true}) < 0;
+}
+
 export async function launch(edgeKey: string, composeFile: string) {
     const output = execSync(
         `EDGE_KEY=${edgeKey} docker compose -f docker/agent/${composeFile} up -d`,

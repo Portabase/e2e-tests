@@ -118,7 +118,7 @@ export function backupRows(page: Page) {
     return page.getByRole("table").filter({has: page.getByRole("columnheader", {name: "Reference", exact: true})}).locator("tbody tr");
 }
 
-const uuid = /[\da-f]{8}-[\da-f]{4}-[\da-f]{4}-[\da-f]{4}-[\da-f]{12}/i;
+export const uuid = /[\da-f]{8}-[\da-f]{4}-[\da-f]{4}-[\da-f]{4}-[\da-f]{12}/i;
 
 export async function waitForSuccessfulBackup(page: Page, url: string, previous?: string) {
     if (page.url() !== url) await page.goto(url);
