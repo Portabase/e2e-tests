@@ -1,5 +1,5 @@
 import {expect, test} from "@playwright/test";
-import {create, edit, get, launch, remove} from "./helpers/agent";
+import {changeOwner, create, edit, get, launch, remove} from "./helpers/agent";
 import {navigateVia, openOverlay} from "./helpers/ui";
 import {LOCAL_STORAGE_PATH} from "./helpers/session";
 
@@ -55,6 +55,24 @@ test.describe.serial(() => {
 
         await expect(page.getByText("Success creating agent")).toBeVisible();
         await expect(get(page, "Agent C")).toBeVisible();
+    });
+
+    test("Change owner of Agent C and back", async ({page}) => {
+        await page.goto("/dashboard/agents");
+        await expect(get(page, "Agent C")).toContainText("System");
+
+        await changeOwner(page, "Agent C", "Default Organization");
+        await expect(page.getByText("Agent owner has been changed.")).toBeVisible();
+        await page.goto("/dashboard/agents");
+        await expect(get(page, "Agent C")).toContainText("Default Organization");
+        await page.goto("/dashboard/settings?tab=agents");
+        await expect(page.locator('a[href^="/dashboard/settings/agents/"]').filter({hasText: "Agent C"})).toBeVisible();
+
+        await page.goto("/dashboard/agents");
+        await changeOwner(page, "Agent C", "System (instance)");
+        await expect(page.getByText("Agent owner has been changed.")).toBeVisible();
+        await page.goto("/dashboard/agents");
+        await expect(get(page, "Agent C")).toContainText("System");
     });
 
     test("Delete Agent C", async ({page}) => {
