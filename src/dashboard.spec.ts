@@ -30,6 +30,25 @@ test.describe.serial(() => {
         expect(online![1]).toBe(online![2]);
     });
 
+    test("Database usage groupings", async ({page}) => {
+        await page.goto("/dashboard/home");
+        const usage = card(page, "Database usage");
+        const grouping = usage.getByRole("combobox", {name: "Group database usage by"});
+
+        await grouping.click();
+        await page.getByRole("option", {name: "By project", exact: true}).click();
+        const projectTile = usage.getByRole("button", {name: /^PostgreSQL, Default Organization, /});
+        await expect(projectTile).toBeVisible();
+        await projectTile.hover();
+        await page.locator('[data-slot="tooltip-content"]').getByRole("link", {name: "PostgreSQL"}).first().click();
+        await expect(page).toHaveURL(/\/dashboard\/projects\/[^/]+$/);
+
+        await page.goto("/dashboard/home");
+        await grouping.click();
+        await page.getByRole("option", {name: "By database", exact: true}).click();
+        await expect(usage.getByRole("button", {name: /, PostgreSQL · Default Organization, /}).first()).toBeVisible();
+    });
+
     // test("Backup", async ({page}) => {
     //     await page.goto("/dashboard/home");
     //     const online = (await card(page, "Databases").innerText()).match(/(\d+)\/(\d+) online/);
