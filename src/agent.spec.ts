@@ -1,6 +1,7 @@
 import {expect, test} from "@playwright/test";
 import {changeOwner, create, edit, get, launch, remove} from "./helpers/agent";
 import {navigateVia, openOverlay} from "./helpers/ui";
+import {switchToDefault} from "./helpers/access-management";
 import {LOCAL_STORAGE_PATH} from "./helpers/session";
 
 const agent = {
@@ -58,6 +59,9 @@ test.describe.serial(() => {
     });
 
     test("Change owner of Agent C and back", async ({page}) => {
+        const organizationAgentCard = page.locator('a[href^="/dashboard/settings/agents/"]').filter({hasText: "Agent C"});
+        await page.goto("/dashboard/home");
+        await switchToDefault(page);
         await page.goto("/dashboard/agents");
         await expect(get(page, "Agent C")).toContainText("System");
 
@@ -66,13 +70,16 @@ test.describe.serial(() => {
         await page.goto("/dashboard/agents");
         await expect(get(page, "Agent C")).toContainText("Default Organization");
         await page.goto("/dashboard/settings?tab=agents");
-        await expect(page.locator('a[href^="/dashboard/settings/agents/"]').filter({hasText: "Agent C"})).toBeVisible();
+        await navigateVia(page, organizationAgentCard, /\/dashboard\/settings\/agents\/.+/);
+        await expect(page.getByRole("button", {name: /Delete Agent/i})).toBeVisible();
 
         await page.goto("/dashboard/agents");
-        await changeOwner(page, "Agent C", "System (instance)");
+        await changeOwner(page, "Agent C", "System (instance)", false);
         await expect(page.getByText("Agent owner has been changed.")).toBeVisible();
         await page.goto("/dashboard/agents");
         await expect(get(page, "Agent C")).toContainText("System");
+        await page.goto("/dashboard/settings?tab=agents");
+        await expect(page.getByRole("heading", {name: "Agent C", exact: true})).toHaveCount(0);
     });
 
     test("Delete Agent C", async ({page}) => {
