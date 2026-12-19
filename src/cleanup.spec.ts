@@ -45,8 +45,8 @@ test.describe.serial( () => {
         await remove(page, "Agent B");
         await expect(page.getByText("Agent has been successfully deleted.")).toBeVisible();
 
-        expect(await databaseTotal()).toBe(totalBefore - agentB.length);
-        expect(await databasesInProjects()).toBe(inProjectsBefore - agentBInProjects);
+        await expect.poll(databaseTotal).toBe(totalBefore - agentB.length);
+        await expect.poll(databasesInProjects).toBe(inProjectsBefore - agentBInProjects);
     });
 
     test("Remove shared storage state", async ({page}) => {
