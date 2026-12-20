@@ -7,7 +7,7 @@ import {navigateVia, openOverlay} from "./ui";
 const PROJECT_DETAIL_URL = /\/dashboard\/projects\/[^/]+$/;
 
 const agentA: {databases: {name: string; type: string}[]} = JSON.parse(readFileSync(path.resolve(__dirname, "../../docker/agent/databases.json"), "utf8"));
-const agentB = readFileSync(path.resolve(__dirname, "../../docker/agent/databases.toml"), "utf8")
+export const agentB = readFileSync(path.resolve(__dirname, "../../docker/agent/databases.toml"), "utf8")
     .split("[[databases]]").slice(1).map(block => ({
         name: block.match(/^name\s*=\s*"([^"]+)"/m)![1],
         type: block.match(/^type\s*=\s*"([^"]+)"/m)![1],
