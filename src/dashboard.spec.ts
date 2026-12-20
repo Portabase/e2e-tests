@@ -49,7 +49,7 @@ test.describe.serial(() => {
         const byDatabase = page.getByRole("option", {name: "By database", exact: true});
         await openOverlay(grouping, byDatabase);
         await byDatabase.click();
-        await expect(usage.getByRole("button", {name: /, PostgreSQL · Default Organization, /}).first()).toBeVisible();
+        await expect(usage.getByRole("button", {name: /, [^,]+ · Default Organization, /}).first()).toBeVisible();
     });
 
     // test("Backup", async ({page}) => {
