@@ -91,3 +91,23 @@ export async function launch(edgeKey: string, composeFile: string) {
     );
     return output;
 }
+
+/**
+ * Change an agent's owner from its admin details page.
+ *
+ * Executes from: `/dashboard/agents`.
+ */
+export async function changeOwner(page: Page, agentName: string, owner: string, keepPreviousOwnerLinked = true) {
+    await navigateVia(page, get(page, agentName), AGENT_DETAIL_URL);
+    const dialog = page.getByRole("dialog").filter({visible: true});
+    const ownerSelect = dialog.getByRole("combobox", {name: "New owner"});
+    await openOverlay(page.getByRole("button", {name: "Change owner", exact: true}), ownerSelect);
+    const option = page.getByRole("option", {name: owner, exact: true});
+    await openOverlay(ownerSelect, option);
+    await option.click();
+    const keepLinked = dialog.getByRole("checkbox", {name: /^Keep .+ linked$/});
+    if (!keepPreviousOwnerLinked && await keepLinked.isVisible()) {
+        await keepLinked.click();
+    }
+    await dialog.getByRole("button", {name: "Change owner", exact: true}).click();
+}

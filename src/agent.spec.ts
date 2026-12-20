@@ -1,6 +1,7 @@
 import {expect, test} from "@playwright/test";
-import {create, edit, get, launch, remove} from "./helpers/agent";
+import {changeOwner, create, edit, get, launch, remove} from "./helpers/agent";
 import {navigateVia, openOverlay} from "./helpers/ui";
+import {switchToDefault} from "./helpers/access-management";
 import {LOCAL_STORAGE_PATH} from "./helpers/session";
 
 const agent = {
@@ -55,6 +56,30 @@ test.describe.serial(() => {
 
         await expect(page.getByText("Success creating agent")).toBeVisible();
         await expect(get(page, "Agent C")).toBeVisible();
+    });
+
+    test("Change owner of Agent C and back", async ({page}) => {
+        const organizationAgentCard = page.locator('a[href^="/dashboard/settings/agents/"]').filter({hasText: "Agent C"});
+        await page.goto("/dashboard/home");
+        await switchToDefault(page);
+        await page.goto("/dashboard/agents");
+        await expect(get(page, "Agent C")).toContainText("System");
+
+        await changeOwner(page, "Agent C", "Default Organization");
+        await expect(page.getByText("Agent owner has been changed.")).toBeVisible();
+        await page.goto("/dashboard/agents");
+        await expect(get(page, "Agent C")).toContainText("Default Organization");
+        await page.goto("/dashboard/settings?tab=agents");
+        await navigateVia(page, organizationAgentCard, /\/dashboard\/settings\/agents\/.+/);
+        await expect(page.getByRole("button", {name: /Delete Agent/i})).toBeVisible();
+
+        await page.goto("/dashboard/agents");
+        await changeOwner(page, "Agent C", "System (instance)", false);
+        await expect(page.getByText("Agent owner has been changed.")).toBeVisible();
+        await page.goto("/dashboard/agents");
+        await expect(get(page, "Agent C")).toContainText("System");
+        await page.goto("/dashboard/settings?tab=agents");
+        await expect(page.getByRole("heading", {name: "Agent C", exact: true})).toHaveCount(0);
     });
 
     test("Delete Agent C", async ({page}) => {
